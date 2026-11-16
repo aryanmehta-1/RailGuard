@@ -1,0 +1,9 @@
+out/
+*.class
+sources.txt
+data/*.csv
+data/*.txt
+data/*.tmp
+data/*.old
+backup/
+*.zip

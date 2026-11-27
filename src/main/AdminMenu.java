@@ -1,26 +1,28 @@
 package main;
 
-import exception.InvalidInputException;
 import exception.RailGuardException;
 import java.util.LinkedHashMap;
 import java.util.Scanner;
 import model.Admin;
 import model.Route;
 import model.Train;
-import service.ReportService;
+import service.BookingService;
 import service.TrainOperations;
 import util.Validator;
 
+/**
+ * Console menu for logged-in admins (Add Train, Update Train, Refund Reports, Logout).
+ */
 public class AdminMenu {
 
     private final Scanner scanner;
     private final TrainOperations trainOps;
-    private final ReportService reportService;
+    private final BookingService bookingService;
 
-    public AdminMenu(Scanner scanner, TrainOperations trainOps, ReportService reportService) {
+    public AdminMenu(Scanner scanner, TrainOperations trainOps, BookingService bookingService) {
         this.scanner = scanner;
         this.trainOps = trainOps;
-        this.reportService = reportService;
+        this.bookingService = bookingService;
     }
 
     public void show(Admin admin) {
@@ -34,17 +36,18 @@ public class AdminMenu {
 
             int choice = Validator.parseIntSafe(scanner.nextLine(), -1);
             try {
-                switch (choice) {
-                    case 1: handleAddTrain(); break;
-                    case 2: handleUpdateTrain(); break;
-                    case 3: handleRefundReports(); break;
-                    case 4:
-                        System.out.println("Admin logged out.");
-                        return;
-                    default:
-                        System.out.println("Invalid option. Choose 1-4.");
+                if (choice == 1) handleAddTrain();
+                else if (choice == 2) handleUpdateTrain();
+                else if (choice == 3) {
+                    System.out.print("Filter by type (CANCELLATION / Enter for ALL): ");
+                    System.out.println(bookingService.buildRefundReport(scanner.nextLine().trim()));
+                } else if (choice == 4) {
+                    System.out.println("Admin logged out.");
+                    return;
+                } else {
+                    System.out.println("Invalid option. Choose 1-4.");
                 }
-            } catch (RailGuardException | InvalidInputException e) {
+            } catch (RailGuardException e) {
                 System.out.println("[ERROR] " + e.getMessage());
             }
         }
@@ -52,28 +55,19 @@ public class AdminMenu {
 
     private void handleAddTrain() throws RailGuardException {
         System.out.println("--- Available Routes ---");
-        for (Route r : trainOps.getAllRoutes()) {
-            System.out.println(" " + r.getRouteId() + ": " + r.formatStops());
-        }
-        System.out.print("Train Number (e.g., 12999): ");
-        String no = scanner.nextLine().trim();
-        System.out.print("Train Name: ");
-        String name = scanner.nextLine().trim();
-        System.out.print("Route ID (e.g., R1): ");
-        String routeId = scanner.nextLine().trim().toUpperCase();
-        System.out.print("Departure Time (HH:mm): ");
-        String dep = scanner.nextLine().trim();
-        System.out.print("Arrival Time (HH:mm): ");
-        String arr = scanner.nextLine().trim();
+        for (Route r : trainOps.getAllRoutes()) System.out.println(" " + r.getRouteId() + ": " + r.formatStops());
+        System.out.print("Train Number (e.g., 12999): "); String no = scanner.nextLine().trim();
+        System.out.print("Train Name: "); String name = scanner.nextLine().trim();
+        System.out.print("Route ID (e.g., R1): "); String routeId = scanner.nextLine().trim().toUpperCase();
+        System.out.print("Departure Time (HH:mm): "); String dep = scanner.nextLine().trim();
+        System.out.print("Arrival Time (HH:mm): "); String arr = scanner.nextLine().trim();
         System.out.print("Class config (e.g., SL=2x8@1.2/R2/W4|3A=1x8@2.5/R2/W3): ");
         String rawCfg = scanner.nextLine().trim();
 
         LinkedHashMap<String, String> cfg = new LinkedHashMap<>();
         for (String part : rawCfg.split("\\|")) {
             int eq = part.indexOf('=');
-            if (eq <= 0 || eq == part.length() - 1) {
-                throw new InvalidInputException("Invalid class config entry: " + part);
-            }
+            if (eq <= 0 || eq == part.length() - 1) throw new RailGuardException("Invalid class config: " + part);
             cfg.put(part.substring(0, eq).trim().toUpperCase(), part.substring(eq + 1).trim());
         }
         Train t = new Train(no, name, routeId, dep, arr, Train.STATUS_ACTIVE, cfg);
@@ -95,11 +89,5 @@ public class AdminMenu {
         if (!arr.isEmpty()) t.setArrivalTime(arr);
         trainOps.updateTrain(t);
         System.out.println("Train updated successfully.");
-    }
-
-    private void handleRefundReports() {
-        System.out.print("Filter by type (CANCELLATION / DELAY / Enter for ALL): ");
-        String filter = scanner.nextLine().trim();
-        System.out.println(reportService.buildRefundReport(filter));
     }
 }

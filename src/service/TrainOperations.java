@@ -6,6 +6,9 @@ import java.util.TreeSet;
 import model.Route;
 import model.Train;
 
+/**
+ * Interface defining train, route, and fare operations.
+ */
 public interface TrainOperations {
     void addTrain(Train t) throws RailGuardException;
     void updateTrain(Train t) throws RailGuardException;
@@ -15,4 +18,6 @@ public interface TrainOperations {
     void saveRoute(Route r) throws RailGuardException;
     Route findRoute(String routeId) throws RailGuardException;
     List<Route> getAllRoutes();
+    double calculateFare(int distanceKm, double ratePerKm, double occupancyRatio, String journeyDate) throws RailGuardException;
+    String buildFareBreakdown(int distanceKm, double ratePerKm, double occupancyRatio, String journeyDate) throws RailGuardException;
 }

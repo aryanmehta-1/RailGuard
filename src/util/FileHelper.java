@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reads and writes CSV data files using standard FileReader and FileWriter.
+ * CSV persistence helper using standard FileReader and FileWriter with RG1 header validation.
  */
 public class FileHelper {
 

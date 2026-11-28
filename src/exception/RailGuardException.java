@@ -1,7 +1,7 @@
 package exception;
 
 /**
- * Custom exception thrown when validation or booking rules fail.
+ * Custom checked exception thrown when domain validation, routing, or booking rules fail.
  */
 public class RailGuardException extends Exception {
 

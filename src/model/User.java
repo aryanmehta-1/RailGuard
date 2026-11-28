@@ -4,6 +4,9 @@ import exception.RailGuardException;
 import util.Validator;
 
 
+/**
+ * Abstract base user model for Passenger and Admin accounts with CSV serialization.
+ */
 public abstract class User {
 
     public static final String ROLE_PASSENGER = "PASSENGER";

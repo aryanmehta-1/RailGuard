@@ -4,7 +4,7 @@ import exception.RailGuardException;
 import util.Validator;
 
 /**
- * Passenger user with a default berth preference (LB/MB/UB/SL/SU/NONE).
+ * Passenger account storing a default berth preference (LB/MB/UB/SL/SU/NONE).
  */
 public class Passenger extends User {
 

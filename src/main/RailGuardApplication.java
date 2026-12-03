@@ -20,7 +20,7 @@ import util.FileHelper;
 import util.Validator;
 
 /**
- * Main entry point: loads data, runs the Main Menu, and saves users.
+ * Main application entry point: loads CSV/MySQL state, seeds defaults, and dispatches console menus.
  */
 public class RailGuardApplication {
 
@@ -163,11 +163,12 @@ public class RailGuardApplication {
         String today = Validator.today();
         int nowMin = Validator.minuteOfDay();
         for (Train t : found) {
+            int km = trainService.findRoute(t.getRouteId()).distanceBetween(from, to);
             String nextDate = nowMin < Validator.parseTimeToMinutes(t.getDepartureTime())
                     ? today : Validator.addDays(today, 1);
-            System.out.printf(" %s | %-18s | Dep: %s Arr: %s | Date: %s | Classes: %s%n",
+            System.out.printf(" %s | %-18s | Dep: %s Arr: %s | Dist: %d km | Date: %s | Classes: %s%n",
                     t.getTrainNo(), t.getName(), t.getDepartureTime(), t.getArrivalTime(),
-                    nextDate, String.join(", ", t.getClassConfigs().keySet()));
+                    km, nextDate, String.join(", ", t.getClassConfigs().keySet()));
         }
     }
 

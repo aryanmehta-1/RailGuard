@@ -13,7 +13,7 @@ import service.TrainOperations;
 import util.Validator;
 
 /**
- * Console menu for logged-in passengers.
+ * Console menu for logged-in passengers (search, availability, booking, cancellation, PNR, and profile).
  */
 public class PassengerMenu {
 
@@ -92,7 +92,7 @@ public class PassengerMenu {
     private void bookTicket(Passenger p) throws RailGuardException {
         String trainNo = askUpper("Train Number: ");
         System.out.print("Journey Date (yyyyMMdd): "); String date = sc.nextLine().trim();
-        String cls = askUpper("Travel Class (SL, 3A): "), from = askUpper("From Station: "), to = askUpper("To Station: ");
+        String cls = askUpper("Travel Class (SL, 3A, 2A): "), from = askUpper("From Station: "), to = askUpper("To Station: ");
         System.out.print("Traveller Name (Enter for " + p.getName() + "): "); String name = sc.nextLine().trim();
         if (name.isEmpty()) name = p.getName();
         System.out.print("Traveller Age (Enter for " + p.getAge() + "): "); String ageRaw = sc.nextLine().trim();
@@ -148,7 +148,7 @@ public class PassengerMenu {
             if (!phone.isEmpty()) p.setPhone(phone);
             System.out.print("New Age (Enter to keep): "); int age = Validator.parseIntSafe(sc.nextLine(), 0);
             if (age > 0) p.setAge(age);
-            System.out.print("New Berth Pref (Enter to keep): "); String pref = sc.nextLine().trim();
+            System.out.print("New Berth Pref LB/MB/UB/SL/SU/NONE (Enter to keep): "); String pref = sc.nextLine().trim();
             if (!pref.isEmpty()) p.setPreferredBerth(pref);
             RailGuardApplication.saveUsers();
             System.out.println("Profile updated: " + p.displayProfile());

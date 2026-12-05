@@ -7,7 +7,7 @@ import java.util.Map;
 import util.Validator;
 
 /**
- * Train schedule and travel-class configuration (sorted by departure time).
+ * Train schedule, travel-class capacity/rate configuration, and Comparable sorting by departure time.
  */
 public class Train implements Comparable<Train> {
 

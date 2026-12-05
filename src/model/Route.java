@@ -8,7 +8,7 @@ import java.util.Map;
 import util.Validator;
 
 /**
- * Ordered railway route with cumulative distances (km) per station.
+ * Ordered railway route with cumulative station distances (km), coverage checks, and CSV serialization.
  */
 public class Route {
 

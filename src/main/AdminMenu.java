@@ -11,7 +11,7 @@ import service.TrainOperations;
 import util.Validator;
 
 /**
- * Console menu for logged-in admins (Add Train, Update Train, Refund Reports, Logout).
+ * Admin dashboard menu for adding/updating trains, viewing refund reports, and managing admin operations.
  */
 public class AdminMenu {
 

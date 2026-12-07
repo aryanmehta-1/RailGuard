@@ -15,7 +15,7 @@ import util.FileHelper;
 import util.Validator;
 
 /**
- * Manages trains, routes, station search, and dynamic fare calculation.
+ * TrainOperations implementation managing CSV-backed trains, routes, station search, and dynamic fare breakdowns.
  */
 public class TrainService implements TrainOperations {
 

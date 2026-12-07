@@ -7,7 +7,7 @@ import model.Route;
 import model.Train;
 
 /**
- * Interface defining train, route, and fare operations.
+ * Abstraction defining train management, route lookup, and dynamic fare calculation operations.
  */
 public interface TrainOperations {
     void addTrain(Train t) throws RailGuardException;

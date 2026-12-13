@@ -14,7 +14,7 @@ import model.Train;
 import model.User;
 
 /**
- * Simple JDBC helper for MySQL (falls back gracefully to CSV if MySQL is unavailable).
+ * MySQL JDBC persistence helper (tables, REPLACE INTO mirroring, SELECT summaries, and transactional cancellation).
  */
 public class DatabaseHelper {
 

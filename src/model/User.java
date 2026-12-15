@@ -3,9 +3,7 @@ package model;
 import exception.RailGuardException;
 import util.Validator;
 
-/**
- * Abstract parent class for all users (Passenger and Admin extend this class).
- */
+
 public abstract class User {
 
     public static final String ROLE_PASSENGER = "PASSENGER";

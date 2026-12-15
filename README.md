@@ -1,39 +1,19 @@
-# RailGuard — Intelligent Railway Reservation & Passenger Management System
+# RailGuard — Railway Reservation System
 
-Core Java console application for **Programming in Java (25CSE0202)**, Chitkara University.
-Educational offline simulation: not connected to IRCTC or Indian Railways; payments, delays, and boarding are simulated.
+Core Java console project for **Programming in Java (25CSE0202)**, Chitkara University.
 
-## Project Size & Compliance
-- **34 Java classes + 4 interfaces = 38 source types** across 7 packages (`main`, `model`, `service`, `dao`, `thread`, `util`, `exception`).
-- **10 persistent data files** inside `data/` (9 CSV files with `RG1` headers + `audit_log.txt`).
-- **Zero external dependencies** (no JDBC, no MySQL, no Maven/Gradle, no Swing/JavaFX, no `java.time`).
-- **10 automated Core Java test suites** in `test/RailGuardTestRunner.java`.
+## Structure
+- **18 Java classes/interfaces** across `main`, `model`, `service`, `util`, and `exception`.
+- **CSV + MySQL JDBC persistence** (`data/*.csv` + `lib/mysql-connector-j-26.10.0.jar`).
+- **Multithreading demo** (`BookingSimulation` using `Runnable`, `Thread`, `sleep`, `join`, and `synchronized` booking).
 
-## Quick Start (Windows)
-Run from inside the `RailGuard` directory:
-
-### PowerShell
+## How to Run (Windows)
 ```powershell
 .\build.ps1          # Compile src\ into out\
-.\build.ps1 test     # Compile and run all 10 test suites
-.\build.ps1 run      # Compile and start the console application
+.\build.ps1 run      # Compile and run the application
 ```
-*(If scripts are restricted: `powershell -ExecutionPolicy Bypass -File .\build.ps1 run`)*
+Or in Command Prompt: `build.cmd run`
 
-### Command Prompt (CMD)
-```cmd
-build.cmd
-build.cmd test
-build.cmd run
-```
-
-## Demo Credentials
-- **Admin Login:** `admin@railguard.edu` / `admin123` (seeded automatically on first launch; classroom simulation only).
-- **Passenger:** Register a new passenger from Main Menu option 1.
-
-## Documentation
-- `docs/Architecture.md` — Final v2 architecture and Mermaid diagrams.
-- `docs/Project_Report.md` — Complete report ready for Google Docs.
-- `docs/Syllabus_Mapping.md` — Lecture-by-lecture syllabus mapping.
-- `docs/Implemented_Class_Method_Signatures.md` — Frozen signatures for all 38 types.
-- `docs/Viva_Questions_and_Answers.md` — Code-grounded viva preparation guide.
+## Default Credentials
+- **Admin:** `admin@railguard.edu` / `admin123`
+- **Passenger:** `goyalkeshav597@gmail.com` / `keshav123` (or register via Option 1)

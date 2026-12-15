@@ -2,6 +2,7 @@ package main;
 
 import exception.RailGuardException;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,11 +14,13 @@ import model.Train;
 import model.User;
 import service.BookingService;
 import service.TrainService;
+import util.BookingSimulation;
+import util.DatabaseHelper;
 import util.FileHelper;
 import util.Validator;
 
 /**
- * Main entry point: loads users/routes/trains/bookings, runs main menu, saves backup on exit.
+ * Main entry point: loads data, runs the Main Menu, and saves users.
  */
 public class RailGuardApplication {
 
@@ -27,12 +30,13 @@ public class RailGuardApplication {
 
     public static void main(String[] args) {
         new File("data").mkdirs();
-        new File("backup").mkdirs();
         try {
             loadUsers();
             TrainService trainService = new TrainService();
             BookingService bookingService = new BookingService(trainService);
             seedDefaults(trainService);
+            DatabaseHelper.initDatabase(USERS.values(), trainService.getAllTrains(),
+                    bookingService.getAllBookings(), bookingService.getAllRefunds());
 
             Scanner sc = new Scanner(System.in);
             PassengerMenu passengerMenu = new PassengerMenu(sc, trainService, bookingService);
@@ -46,7 +50,9 @@ public class RailGuardApplication {
                 System.out.println(" 2. Passenger Login");
                 System.out.println(" 3. Admin Login");
                 System.out.println(" 4. Public Train Search");
-                System.out.println(" 5. Exit");
+                System.out.println(" 5. Concurrent Booking Demo (Multithreading)");
+                System.out.println(" 6. Database Status & Records (JDBC)");
+                System.out.println(" 7. Exit");
                 System.out.print("Select option: ");
 
                 int choice = Validator.parseIntSafe(sc.nextLine(), -1);
@@ -55,15 +61,15 @@ public class RailGuardApplication {
                     else if (choice == 2) loginUser(sc, false, passengerMenu, adminMenu);
                     else if (choice == 3) loginUser(sc, true, passengerMenu, adminMenu);
                     else if (choice == 4) publicTrainSearch(sc, trainService);
-                    else if (choice == 5) break;
-                    else System.out.println("Invalid choice. Please select 1-5.");
+                    else if (choice == 5) BookingSimulation.runDemo(bookingService);
+                    else if (choice == 6) showDatabaseMenu(sc, trainService, bookingService);
+                    else if (choice == 7) break;
+                    else System.out.println("Invalid choice. Please select 1-7.");
                 } catch (RailGuardException e) {
                     System.out.println("[ERROR] " + e.getMessage());
                 }
             }
-            FileHelper.createBackupSnapshot();
-            FileHelper.appendAudit("APP_EXIT", "RailGuard exited cleanly");
-            System.out.println("Backup snapshot saved. Goodbye!");
+            System.out.println("Thank you for using RailGuard. Goodbye!");
         } catch (RailGuardException e) {
             System.out.println("[FATAL STARTUP ERROR] " + e.getMessage());
         }
@@ -74,21 +80,31 @@ public class RailGuardApplication {
         System.out.print("Email: "); String email = Validator.validateEmail(sc.nextLine());
         for (User u : USERS.values()) {
             if (u.getEmail().equalsIgnoreCase(email)) {
-                throw new RailGuardException("DUPLICATE_EMAIL", "Email already registered: " + email);
+                throw new RailGuardException("Email already registered: " + email);
             }
         }
         System.out.print("10-digit Phone: "); String phone = sc.nextLine();
-        System.out.print("Password: "); String pass = sc.nextLine();
+        System.out.print("Password: "); String pass = Validator.requireNonEmpty(sc.nextLine(), "Password");
         System.out.print("Age: "); int age = Validator.parseIntSafe(sc.nextLine(), -1);
         System.out.print("Gender (M/F/O): "); String gender = sc.nextLine();
         System.out.print("Default Berth Preference (LB/MB/UB/SL/SU/NONE): "); String pref = sc.nextLine();
 
-        String cred = Validator.makeCredential(pass, Validator.generateSalt());
-        Passenger p = new Passenger("P" + (++userSeq), name, email, phone, cred, age, gender, pref);
+        Passenger p = new Passenger("P" + (++userSeq), name, email, phone, pass, age, gender, pref);
         USERS.put(p.getUserId(), p);
         saveUsers();
-        FileHelper.appendAudit("USER_REGISTER", p.getUserId() + " (" + email + ")");
         System.out.println("Registration successful! Your Passenger ID: " + p.getUserId());
+    }
+
+    private static void showDatabaseMenu(Scanner sc, TrainService ts, BookingService bs) {
+        if (!DatabaseHelper.isConnected()) {
+            System.out.print("Enter MySQL root password to connect (or press Enter to skip): ");
+            String pass = sc.nextLine();
+            if (!pass.isEmpty()) {
+                DatabaseHelper.setPasswordAndRetry(pass, USERS.values(), ts.getAllTrains(),
+                        bs.getAllBookings(), bs.getAllRefunds());
+            }
+        }
+        DatabaseHelper.showDatabaseSummary();
     }
 
     private static void loginUser(Scanner sc, boolean adminLogin, PassengerMenu pMenu, AdminMenu aMenu)
@@ -102,23 +118,26 @@ public class RailGuardApplication {
         for (User u : USERS.values()) {
             if (u.getEmail().equalsIgnoreCase(email)) { found = u; break; }
         }
-        if (found == null || !Validator.verifyCredential(pass, found.getCredential())) {
-            throw new RailGuardException("AUTH_FAILED", "Invalid email or password.");
+        if (found == null || !found.getCredential().equals(pass)) {
+            throw new RailGuardException("Invalid email or password.");
         }
         if (adminLogin && !(found instanceof Admin)) {
             System.out.println("Access denied: not an Admin account.");
         } else if (!adminLogin && !(found instanceof Passenger)) {
             System.out.println("This account is an Admin account. Please use option 3.");
+        } else if (adminLogin) {
+            aMenu.show((Admin) found);
         } else {
-            FileHelper.appendAudit("USER_LOGIN", found.getUserId());
-            if (adminLogin) aMenu.show((Admin) found);
-            else pMenu.show((Passenger) found);
+            pMenu.show((Passenger) found);
         }
     }
 
     public static void saveUsers() throws RailGuardException {
-        java.util.List<String[]> rows = new java.util.ArrayList<>();
-        for (User u : USERS.values()) rows.add(u.toCsvRow());
+        List<String[]> rows = new ArrayList<>();
+        for (User u : USERS.values()) {
+            rows.add(u.toCsvRow());
+            DatabaseHelper.saveUser(u);
+        }
         FileHelper.writeRecords(USERS_FILE, "users", 9, rows);
     }
 
@@ -156,9 +175,8 @@ public class RailGuardApplication {
         boolean hasAdmin = false;
         for (User u : USERS.values()) if (u instanceof Admin) hasAdmin = true;
         if (!hasAdmin) {
-            String cred = Validator.makeCredential("admin123", Validator.generateSalt());
             Admin admin = new Admin("ADM1001", "System Admin", "admin@railguard.edu",
-                    "9999999999", cred, 35, "M", "OPERATIONS");
+                    "9999999999", "admin123", 35, "M", "OPERATIONS");
             USERS.put(admin.getUserId(), admin);
             saveUsers();
         }

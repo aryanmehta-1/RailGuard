@@ -32,7 +32,7 @@ public class PassengerMenu {
             System.out.println("\n================ PASSENGER MENU (" + p.getName() + ") ================");
             System.out.println(" 1. Search Trains\n 2. Check Seat Availability & Fare\n 3. Book Ticket");
             System.out.println(" 4. Cancel Ticket\n 5. View PNR Status\n 6. View Booking History & Refunds");
-            System.out.println(" 7. Check Waiting-List Prediction\n 8. View / Update Profile\n 9. Logout");
+            System.out.println(" 7. View / Update Profile\n 8. Logout");
             System.out.print("Select option: ");
 
             int choice = Validator.parseIntSafe(sc.nextLine(), -1);
@@ -43,10 +43,9 @@ public class PassengerMenu {
                 else if (choice == 4) cancelTicket(p);
                 else if (choice == 5) viewPnrStatus();
                 else if (choice == 6) viewHistory(p);
-                else if (choice == 7) System.out.println(bookingService.estimateWaitlist(bookingService.getBookingByPnr(askUpper("Enter Waiting-List PNR: "))));
-                else if (choice == 8) updateProfile(p);
-                else if (choice == 9) { System.out.println("Logged out successfully."); return; }
-                else System.out.println("Invalid option. Please choose 1-9.");
+                else if (choice == 7) updateProfile(p);
+                else if (choice == 8) { System.out.println("Logged out successfully."); return; }
+                else System.out.println("Invalid option. Please choose 1-8.");
             } catch (RailGuardException e) { System.out.println("[ERROR] " + e.getMessage()); }
         }
     }
@@ -71,9 +70,11 @@ public class PassengerMenu {
 
     private void checkAvailability() throws RailGuardException {
         String trainNo = askUpper("Train Number: ");
-        System.out.print("Journey Date (yyyyMMdd): "); String date = Validator.requireValidDate(sc.nextLine().trim(), "Date");
+        System.out.print("Journey Date (yyyyMMdd): ");
+        String date = Validator.requireValidDate(sc.nextLine().trim(), "Date");
         String cls = askUpper("Travel Class (SL, 3A, 2A): "), from = askUpper("From station: "), to = askUpper("To station: ");
         Train train = trainService.findTrain(trainNo);
+        bookingService.ensureNotDeparted(train, date);
         int km = trainService.findRoute(train.getRouteId()).distanceBetween(from, to);
         SeatInventory inv = bookingService.getOrCreateInventory(trainNo, date, cls);
 
@@ -101,7 +102,7 @@ public class PassengerMenu {
         System.out.print("Berth Pref LB/MB/UB/SL/SU/NONE (Enter for " + p.getPreferredBerth() + "): "); String pref = sc.nextLine().trim();
         if (pref.isEmpty()) pref = p.getPreferredBerth();
 
-        Booking b = bookingService.bookTicket(bookingService.nextRequestId(), p, trainNo, date, cls, from, to, name, age, gender, pref);
+        Booking b = bookingService.bookTicket(p, trainNo, date, cls, from, to, name, age, gender, pref);
         System.out.println("\n" + b.toTicketString());
     }
 

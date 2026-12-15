@@ -3,17 +3,15 @@ package util;
 import exception.RailGuardException;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Input validation, IST date/time calculations, and salted password hashing.
+ * Input validation and simple date/time helper methods.
  */
 public class Validator {
 
-    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -23,11 +21,7 @@ public class Validator {
         if (value == null || value.trim().isEmpty()) {
             throw new RailGuardException(field + " cannot be empty.");
         }
-        String clean = value.trim().replaceAll(" +", " ");
-        if (clean.contains("\"") || clean.contains("\n") || clean.contains("\r")) {
-            throw new RailGuardException(field + " contains invalid characters.");
-        }
-        return clean;
+        return value.trim().replaceAll(" +", " ");
     }
 
     public static String validateEmail(String email) throws RailGuardException {
@@ -73,11 +67,9 @@ public class Validator {
 
     public static String requireValidDate(String yyyymmdd, String field) throws RailGuardException {
         try {
-            if (yyyymmdd == null || yyyymmdd.length() != 8) throw new RailGuardException("bad");
-            int y = LocalDate.parse(yyyymmdd, DATE_FMT).getYear();
-            if (y < 1970 || y > 2100) throw new RailGuardException("bad");
+            LocalDate.parse(yyyymmdd, DATE_FMT);
             return yyyymmdd;
-        } catch (DateTimeParseException | RailGuardException e) {
+        } catch (Exception e) {
             throw new RailGuardException(field + " must be a valid yyyyMMdd date: " + yyyymmdd);
         }
     }
@@ -93,19 +85,18 @@ public class Validator {
         return LocalDate.parse(yyyymmdd, DATE_FMT).plusDays(days).format(DATE_FMT);
     }
 
-    public static String today() { return LocalDate.now(IST).format(DATE_FMT); }
+    public static String today() { return LocalDate.now().format(DATE_FMT); }
 
     public static int minuteOfDay() {
-        LocalTime now = LocalTime.now(IST);
+        LocalTime now = LocalTime.now();
         return now.getHour() * 60 + now.getMinute();
     }
 
     public static int parseTimeToMinutes(String hhmm) throws RailGuardException {
         try {
-            if (hhmm == null || hhmm.length() != 5) throw new RailGuardException("bad");
             LocalTime t = LocalTime.parse(hhmm, TIME_FMT);
             return t.getHour() * 60 + t.getMinute();
-        } catch (DateTimeParseException | RailGuardException e) {
+        } catch (DateTimeParseException | NullPointerException e) {
             throw new RailGuardException("Time must be in HH:mm format: " + hhmm);
         }
     }
@@ -113,28 +104,5 @@ public class Validator {
     public static int extractMonth(String yyyymmdd) throws RailGuardException {
         requireValidDate(yyyymmdd, "Date");
         return Integer.parseInt(yyyymmdd.substring(4, 6));
-    }
-
-    public static String generateSalt() { return Long.toHexString(System.nanoTime()); }
-
-    public static String makeCredential(String password, String salt) throws RailGuardException {
-        if (password == null || password.isEmpty()) throw new RailGuardException("Password cannot be empty.");
-        String combined = salt + ":" + password;
-        long h1 = 1469598103934665603L, h2 = 0x9e3779b97f4a7c15L;
-        for (int r = 0; r < 1000; r++) {
-            for (int i = 0; i < combined.length(); i++) {
-                char c = combined.charAt(i);
-                h1 = (h1 * 31L) ^ (c + r * 17L);
-                h2 = (h2 * 131L) + (c ^ (h1 >>> 13));
-            }
-            h1 ^= (h2 >>> 7);
-        }
-        return salt + "$" + Long.toHexString(h1) + Long.toHexString(h2);
-    }
-
-    public static boolean verifyCredential(String rawPassword, String storedCredential) throws RailGuardException {
-        if (rawPassword == null || storedCredential == null) return false;
-        int sep = storedCredential.indexOf('$');
-        return sep > 0 && storedCredential.equals(makeCredential(rawPassword, storedCredential.substring(0, sep)));
     }
 }

@@ -12,7 +12,6 @@ import util.Validator;
 public class Train implements Comparable<Train> {
 
     public static final String STATUS_ACTIVE = "ACTIVE";
-    public static final String STATUS_CANCELLED = "CANCELLED";
 
     private final String trainNo;
     private String name;

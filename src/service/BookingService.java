@@ -11,11 +11,12 @@ import model.Booking;
 import model.Passenger;
 import model.SeatInventory;
 import model.Train;
+import util.DatabaseHelper;
 import util.FileHelper;
 import util.Validator;
 
 /**
- * Handles seat allocation, booking, RAC/WL promotion, cancellation, and refund reports.
+ * Handles seat allocation, ticket booking, RAC/WL promotion, cancellation, and refund reports.
  */
 public class BookingService {
 
@@ -26,7 +27,7 @@ public class BookingService {
     private final Map<String, SeatInventory> inventories = new LinkedHashMap<>();
     private final Map<String, Booking> bookings = new LinkedHashMap<>();
     private final List<String[]> refunds = new ArrayList<>();
-    private long pnrSeq = 100000, refSeq = 1000, reqSeq = 1000;
+    private long pnrSeq = 100000, refSeq = 1000;
 
     public BookingService(TrainOperations trainService) throws RailGuardException {
         this.trainService = trainService;
@@ -38,15 +39,12 @@ public class BookingService {
             Booking b = Booking.fromCsvRow(r);
             bookings.put(b.getPnr(), b);
             pnrSeq = Math.max(pnrSeq, FileHelper.extractNumber(b.getPnr()));
-            reqSeq = Math.max(reqSeq, FileHelper.extractNumber(b.getRequestId()));
         }
         for (String[] r : FileHelper.readRecords(refFile, "refunds", 9)) {
             refunds.add(r);
             refSeq = Math.max(refSeq, FileHelper.extractNumber(r[0]));
         }
     }
-
-    public String nextRequestId() { return "REQ" + (++reqSeq); }
 
     public SeatInventory getOrCreateInventory(String trainNo, String date, String cls) throws RailGuardException {
         Validator.requireValidDate(date, "Journey Date");
@@ -65,14 +63,17 @@ public class BookingService {
 
     public int countActiveQueue(String invKey, String status) {
         int count = 0;
-        for (Booking b : bookings.values()) if (b.getInventoryKey().equals(invKey) && status.equals(b.getStatus())) count++;
+        for (Booking b : bookings.values()) {
+            if (b.getInventoryKey().equals(invKey) && status.equals(b.getStatus())) count++;
+        }
         return count;
     }
 
     public int getQueuePosition(Booking target) {
         int pos = 1;
         for (Booking b : bookings.values()) {
-            if (b.getInventoryKey().equals(target.getInventoryKey()) && b.getStatus().equals(target.getStatus())
+            if (b.getInventoryKey().equals(target.getInventoryKey())
+                    && b.getStatus().equals(target.getStatus())
                     && b.getBookedAt() < target.getBookedAt()) pos++;
         }
         return pos;
@@ -85,7 +86,9 @@ public class BookingService {
                 if (inv.isOccupied(c, s)) continue;
                 String berth = SeatInventory.getBerthType(s + 1);
                 int score = (!"NONE".equals(pref) && berth.equals(pref)) ? 100 : 0;
-                if (age >= 60 && ("LB".equals(berth) || "SL".equals(berth))) score += "LB".equals(berth) ? 60 : 50;
+                if (age >= 60 && ("LB".equals(berth) || "SL".equals(berth))) {
+                    score += "LB".equals(berth) ? 60 : 50;
+                }
                 if (score > bestScore) { bestScore = score; bestC = c; bestS = s; }
             }
         }
@@ -96,15 +99,18 @@ public class BookingService {
                 String.valueOf(seatNo), SeatInventory.getBerthType(seatNo) };
     }
 
-    public Booking bookTicket(String reqId, Passenger p, String trainNo, String date, String cls,
-                              String from, String to, String name, int age, String gender, String pref)
-            throws RailGuardException {
-        for (Booking b : bookings.values()) if (b.getRequestId().equals(reqId)) return b;
-        Train train = trainService.findTrain(trainNo);
+    public void ensureNotDeparted(Train train, String date) throws RailGuardException {
         long daysAhead = Validator.daysBetween(Validator.today(), Validator.requireValidDate(date, "Journey Date"));
         if (daysAhead < 0 || (daysAhead == 0 && Validator.minuteOfDay() >= Validator.parseTimeToMinutes(train.getDepartureTime()))) {
             throw new RailGuardException("Train " + train.getTrainNo() + " has already departed for " + date);
         }
+    }
+
+    public synchronized Booking bookTicket(Passenger p, String trainNo, String date, String cls,
+                                           String from, String to, String name, int age, String gender, String pref)
+            throws RailGuardException {
+        Train train = trainService.findTrain(trainNo);
+        ensureNotDeparted(train, date);
         int km = trainService.findRoute(train.getRouteId()).distanceBetween(from, to);
         String c = cls.trim().toUpperCase();
         SeatInventory inv = getOrCreateInventory(train.getTrainNo(), date, c);
@@ -126,16 +132,25 @@ public class BookingService {
             throw new RailGuardException("No Confirmed, RAC, or Waiting-List capacity left.");
         }
 
-        Booking b = new Booking(pnr, reqId, p.getUserId(), train.getTrainNo(), date, c, from, to,
-                name, age, gender, pref, status, coach, seatNo, berthType, fare, breakdown, System.currentTimeMillis(), 0L);
+        Booking b = new Booking(pnr, "REQ_" + pnr, p.getUserId(), train.getTrainNo(), date, c, from, to,
+                name, age, gender, pref, status, coach, seatNo, berthType, fare, breakdown,
+                System.currentTimeMillis(), 0L);
         bookings.put(pnr, b);
         saveBookings();
         saveInventories();
-        FileHelper.appendAudit("BOOKING_CREATED", pnr + " status=" + status);
+        DatabaseHelper.saveBooking(b);
         return b;
     }
 
-    public String[] cancelTicket(String pnr, String passengerId) throws RailGuardException {
+    public synchronized String bookDemoSeatSynchronized(SeatInventory demoInv, String passengerName) {
+        String[] seat = allocateBestSeat(demoInv, "LB", 30);
+        if (seat != null) {
+            return "CONFIRMED (Seat " + seat[0] + "-" + seat[1] + " " + seat[2] + ")";
+        }
+        return "RAC (All confirmed seats taken)";
+    }
+
+    public synchronized String[] cancelTicket(String pnr, String passengerId) throws RailGuardException {
         Booking b = getBookingByPnr(pnr);
         if (!b.getPassengerId().equals(passengerId)) throw new RailGuardException("You can only cancel your own booking.");
         if (Booking.STATUS_CANCELLED.equals(b.getStatus())) throw new RailGuardException("Ticket already cancelled.");
@@ -166,14 +181,22 @@ public class BookingService {
                 String[] seat = allocateBestSeat(inv, promote.getBerthPreference(), promote.getAge());
                 promote.setStatus(Booking.STATUS_CONFIRMED);
                 promote.setSeatAssignment(seat[0], Integer.parseInt(seat[1]), seat[2]);
-                if (nextRac != null && nextWl != null) nextWl.setStatus(Booking.STATUS_RAC);
+                DatabaseHelper.saveBooking(promote);
+                if (nextRac != null && nextWl != null) {
+                    nextWl.setStatus(Booking.STATUS_RAC);
+                    DatabaseHelper.saveBooking(nextWl);
+                }
             }
             saveInventories();
         }
         saveBookings();
         FileHelper.writeRecords(refFile, "refunds", 9, refunds);
+        DatabaseHelper.cancelBookingWithTransaction(b, refRow[0], amt, pct, refRow[8]);
         return refRow;
     }
+
+    public List<Booking> getAllBookings() { return new ArrayList<>(bookings.values()); }
+    public List<String[]> getAllRefunds() { return new ArrayList<>(refunds); }
 
     private Booking findEarliest(String invKey, String status) {
         Booking earliest = null;
@@ -218,22 +241,6 @@ public class BookingService {
         }
         if (shown == 0) sb.append(" No refund records found.\n");
         return sb.append("-----------------------------------------------").toString();
-    }
-
-    public String estimateWaitlist(Booking b) throws RailGuardException {
-        if (!Booking.STATUS_WAITING.equals(b.getStatus())) return "Ticket " + b.getPnr() + " is " + b.getStatus() + " (not WAITING).";
-        int pos = getQueuePosition(b), total = 0, cancelled = 0;
-        for (Booking bk : bookings.values()) {
-            if (bk.getTrainNo().equals(b.getTrainNo()) && bk.getTravelClass().equals(b.getTravelClass())) {
-                total++;
-                if (Booking.STATUS_CANCELLED.equals(bk.getStatus())) cancelled++;
-            }
-        }
-        long daysLeft = Validator.daysBetween(Validator.today(), b.getJourneyDate());
-        double expected = (total == 0 ? 0.15 : (double) cancelled / total) * Math.max(total, 5) * (daysLeft >= 7 ? 1.0 : 0.5);
-        String cat = expected >= pos ? "HIGH" : (expected >= 0.5 * pos ? "MODERATE" : "LOW");
-        return String.format("WL Estimate for %s | Position: WL#%d | Days Left: %d | Category: %s (Estimate only)",
-                b.getPnr(), pos, daysLeft, cat);
     }
 
     private void saveInventories() throws RailGuardException {

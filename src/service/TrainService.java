@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.TreeSet;
 import model.Route;
 import model.Train;
+import util.DatabaseHelper;
 import util.FileHelper;
 import util.Validator;
 
@@ -40,7 +41,7 @@ public class TrainService implements TrainOperations {
         if (!routes.containsKey(t.getRouteId())) throw new RailGuardException("Route not found: " + t.getRouteId());
         trains.put(t.getTrainNo(), t);
         saveTrains();
-        FileHelper.appendAudit("TRAIN_ADD", t.getTrainNo() + " " + t.getName());
+        DatabaseHelper.saveTrain(t);
     }
 
     @Override
@@ -48,7 +49,7 @@ public class TrainService implements TrainOperations {
         if (!trains.containsKey(t.getTrainNo())) throw new RailGuardException("Train not found: " + t.getTrainNo());
         trains.put(t.getTrainNo(), t);
         saveTrains();
-        FileHelper.appendAudit("TRAIN_UPDATE", t.getTrainNo());
+        DatabaseHelper.saveTrain(t);
     }
 
     private void saveTrains() throws RailGuardException {
@@ -102,6 +103,7 @@ public class TrainService implements TrainOperations {
 
     @Override
     public List<Route> getAllRoutes() { return new ArrayList<>(routes.values()); }
+    public List<Train> getAllTrains() { return new ArrayList<>(trains.values()); }
     public boolean getAllTrainsEmpty() { return trains.isEmpty(); }
 
     private double[] computeFareParts(int km, double rate, double occupancy, String journeyDate)

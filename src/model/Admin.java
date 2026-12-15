@@ -20,7 +20,6 @@ public class Admin extends User {
 
     @Override public String getRole() { return ROLE_ADMIN; }
     @Override public String getExtraField() { return department; }
-    public String getDepartment() { return department; }
 
     @Override
     public String displayProfile() {

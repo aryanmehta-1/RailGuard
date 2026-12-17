@@ -5,7 +5,7 @@ import model.SeatInventory;
 import service.BookingService;
 
 /**
- * Demonstrates Java Multithreading (Runnable, Thread, sleep, join, synchronized)
+ * Multithreading demo (Runnable, Thread, sleep, join, synchronized)
  * by simulating 3 passengers booking seats concurrently without double-booking.
  */
 public class BookingSimulation {

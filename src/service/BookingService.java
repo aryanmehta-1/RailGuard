@@ -16,7 +16,7 @@ import util.FileHelper;
 import util.Validator;
 
 /**
- * Handles seat allocation, ticket booking, RAC/WL promotion, cancellation, and refund reports.
+ * Core booking engine: seat allocation, booking, RAC/WL promotion, cancellation, and refund reports.
  */
 public class BookingService {
 

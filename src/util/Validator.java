@@ -8,7 +8,7 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Input validation and simple date/time helper methods.
+ * Input validation (email, phone, age, gender, berth) and date/time helper methods.
  */
 public class Validator {
 

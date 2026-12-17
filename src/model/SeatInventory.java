@@ -5,7 +5,7 @@ import java.util.TreeMap;
 import util.Validator;
 
 /**
- * 2D coach-seat matrix (boolean[][]) for one train, journey date, and travel class.
+ * 2D coach-seat matrix (boolean[][]) and berth-type inventory per train, date, and class.
  */
 public class SeatInventory {
 

@@ -4,7 +4,7 @@ import exception.RailGuardException;
 import util.Validator;
 
 /**
- * Ticket booking record and formatted E-Ticket renderer.
+ * Ticket booking record (PNR, status, coach/seat, fare) and formatted E-Ticket renderer.
  */
 public class Booking {
 

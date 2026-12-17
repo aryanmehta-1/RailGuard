@@ -17,13 +17,17 @@ public class Route {
 
     public Route(String routeId, LinkedHashMap<String, Integer> stops) throws RailGuardException {
         this.routeId = Validator.requireNonEmpty(routeId, "Route ID").toUpperCase();
-        if (stops == null || stops.size() < 2) throw new RailGuardException("Route needs at least 2 stations.");
+        if (stops == null || stops.size() < 2) {
+            throw new RailGuardException("Route needs at least 2 stations.");
+        }
         this.stops = new LinkedHashMap<>();
         int prevKm = -1;
         for (Map.Entry<String, Integer> e : stops.entrySet()) {
             String st = Validator.requireNonEmpty(e.getKey(), "Station").toUpperCase();
             int km = e.getValue();
-            if (km < 0 || km <= prevKm) throw new RailGuardException("Distances must strictly increase.");
+            if (km < 0 || km <= prevKm) {
+                throw new RailGuardException("Distances must strictly increase.");
+            }
             this.stops.put(st, km);
             prevKm = km;
         }
@@ -42,7 +46,9 @@ public class Route {
     public int distanceBetween(String fromStation, String toStation) throws RailGuardException {
         String from = Validator.requireNonEmpty(fromStation, "From station").toUpperCase();
         String to = Validator.requireNonEmpty(toStation, "To station").toUpperCase();
-        if (!covers(from, to)) throw new RailGuardException("Route " + routeId + " does not cover " + from + " -> " + to);
+        if (!covers(from, to)) {
+            throw new RailGuardException("Route " + routeId + " does not cover " + from + " -> " + to);
+        }
         return stops.get(to) - stops.get(from);
     }
 
@@ -55,24 +61,25 @@ public class Route {
         return sb.toString();
     }
 
-    public String[] toCsvRow() {
+    public String serializeStops() {
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, Integer> e : stops.entrySet()) {
             if (sb.length() > 0) sb.append('|');
             sb.append(e.getKey()).append(':').append(e.getValue());
         }
-        return new String[] { routeId, sb.toString() };
+        return sb.toString();
     }
 
-    public static Route fromCsvRow(String[] r) throws RailGuardException {
-        if (r == null || r.length != 2) throw new RailGuardException("Invalid route row.");
+    public static Route parse(String routeId, String stopsText) throws RailGuardException {
         LinkedHashMap<String, Integer> map = new LinkedHashMap<>();
-        for (String p : r[1].split("\\|")) {
+        for (String p : stopsText.split("\\|")) {
             int colon = p.indexOf(':');
-            if (colon <= 0 || colon == p.length() - 1) throw new RailGuardException("Bad route stop: " + p);
+            if (colon <= 0 || colon == p.length() - 1) {
+                throw new RailGuardException("Bad route stop: " + p);
+            }
             map.put(p.substring(0, colon).trim().toUpperCase(),
                     Validator.parseIntSafe(p.substring(colon + 1), -1));
         }
-        return new Route(r[0], map);
+        return new Route(routeId, map);
     }
 }

@@ -36,16 +36,17 @@ public class AdminMenu {
 
             int choice = Validator.parseIntSafe(scanner.nextLine(), -1);
             try {
-                if (choice == 1) handleAddTrain();
-                else if (choice == 2) handleUpdateTrain();
-                else if (choice == 3) {
-                    System.out.print("Filter by type (CANCELLATION / Enter for ALL): ");
-                    System.out.println(bookingService.buildRefundReport(scanner.nextLine().trim()));
-                } else if (choice == 4) {
-                    System.out.println("Admin logged out.");
-                    return;
-                } else {
-                    System.out.println("Invalid option. Choose 1-4.");
+                switch (choice) {
+                    case 1: handleAddTrain(); break;
+                    case 2: handleUpdateTrain(); break;
+                    case 3:
+                        System.out.println(bookingService.buildRefundReport());
+                        break;
+                    case 4:
+                        System.out.println("Admin logged out.");
+                        return;
+                    default:
+                        System.out.println("Invalid option. Choose 1-4.");
                 }
             } catch (RailGuardException e) {
                 System.out.println("[ERROR] " + e.getMessage());
@@ -55,21 +56,31 @@ public class AdminMenu {
 
     private void handleAddTrain() throws RailGuardException {
         System.out.println("--- Available Routes ---");
-        for (Route r : trainOps.getAllRoutes()) System.out.println(" " + r.getRouteId() + ": " + r.formatStops());
-        System.out.print("Train Number (e.g., 12999): "); String no = scanner.nextLine().trim();
-        System.out.print("Train Name: "); String name = scanner.nextLine().trim();
-        System.out.print("Route ID (e.g., R1): "); String routeId = scanner.nextLine().trim().toUpperCase();
-        System.out.print("Departure Time (HH:mm): "); String dep = scanner.nextLine().trim();
-        System.out.print("Arrival Time (HH:mm): "); String arr = scanner.nextLine().trim();
+        for (Route r : trainOps.getAllRoutes()) {
+            System.out.println(" " + r.getRouteId() + ": " + r.formatStops());
+        }
+        System.out.print("Train Number (e.g., 12999): ");
+        String no = scanner.nextLine().trim();
+        System.out.print("Train Name: ");
+        String name = scanner.nextLine().trim();
+        System.out.print("Route ID (e.g., R1): ");
+        String routeId = scanner.nextLine().trim().toUpperCase();
+        System.out.print("Departure Time (HH:mm): ");
+        String dep = scanner.nextLine().trim();
+        System.out.print("Arrival Time (HH:mm): ");
+        String arr = scanner.nextLine().trim();
         System.out.print("Class config (e.g., SL=2x8@1.2/R2/W4|3A=1x8@2.5/R2/W3): ");
         String rawCfg = scanner.nextLine().trim();
 
         LinkedHashMap<String, String> cfg = new LinkedHashMap<>();
         for (String part : rawCfg.split("\\|")) {
             int eq = part.indexOf('=');
-            if (eq <= 0 || eq == part.length() - 1) throw new RailGuardException("Invalid class config: " + part);
+            if (eq <= 0 || eq == part.length() - 1) {
+                throw new RailGuardException("Invalid class config: " + part);
+            }
             cfg.put(part.substring(0, eq).trim().toUpperCase(), part.substring(eq + 1).trim());
         }
+
         Train t = new Train(no, name, routeId, dep, arr, Train.STATUS_ACTIVE, cfg);
         trainOps.addTrain(t);
         System.out.println("Train added successfully: " + t.getTrainNo());
@@ -78,15 +89,19 @@ public class AdminMenu {
     private void handleUpdateTrain() throws RailGuardException {
         System.out.print("Train Number to update: ");
         Train t = trainOps.findTrain(scanner.nextLine().trim());
+
         System.out.print("New Name (Enter to keep " + t.getName() + "): ");
         String name = scanner.nextLine().trim();
         if (!name.isEmpty()) t.setName(name);
+
         System.out.print("New Departure HH:mm (Enter to keep " + t.getDepartureTime() + "): ");
         String dep = scanner.nextLine().trim();
         if (!dep.isEmpty()) t.setDepartureTime(dep);
+
         System.out.print("New Arrival HH:mm (Enter to keep " + t.getArrivalTime() + "): ");
         String arr = scanner.nextLine().trim();
         if (!arr.isEmpty()) t.setArrivalTime(arr);
+
         trainOps.updateTrain(t);
         System.out.println("Train updated successfully.");
     }

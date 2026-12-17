@@ -3,9 +3,14 @@ package model;
 import exception.RailGuardException;
 import util.Validator;
 
+<<<<<<< Updated upstream
 
 /**
  * Abstract base user model for Passenger and Admin accounts with CSV serialization.
+=======
+/**
+ * Abstract parent class for all users (Passenger and Admin extend this class).
+>>>>>>> Stashed changes
  */
 public abstract class User {
 
@@ -50,20 +55,4 @@ public abstract class User {
     public void setName(String name) throws RailGuardException { this.name = Validator.requireNonEmpty(name, "Name"); }
     public void setPhone(String phone) throws RailGuardException { this.phone = Validator.validatePhone(phone); }
     public void setAge(int age) throws RailGuardException { this.age = Validator.validateAge(age); }
-
-    public String[] toCsvRow() {
-        return new String[] {
-            userId, getRole(), name, email, phone, credential,
-            String.valueOf(age), gender, getExtraField()
-        };
-    }
-
-    public static User fromCsvRow(String[] r) throws RailGuardException {
-        if (r == null || r.length != 9) throw new RailGuardException("Invalid user row.");
-        String role = r[1].trim().toUpperCase();
-        int age = Validator.parseIntSafe(r[6], -1);
-        if (ROLE_ADMIN.equals(role)) return new Admin(r[0], r[2], r[3], r[4], r[5], age, r[7], r[8]);
-        if (ROLE_PASSENGER.equals(role)) return new Passenger(r[0], r[2], r[3], r[4], r[5], age, r[7], r[8]);
-        throw new RailGuardException("Unknown user role: " + role);
-    }
 }

@@ -1,8 +1,6 @@
 package main;
 
 import exception.RailGuardException;
-import java.io.File;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,27 +14,28 @@ import service.BookingService;
 import service.TrainService;
 import util.BookingSimulation;
 import util.DatabaseHelper;
-import util.FileHelper;
 import util.Validator;
 
 /**
+<<<<<<< Updated upstream
  * Main application entry point: loads CSV/MySQL state, seeds defaults, and dispatches console menus.
+=======
+ * Main entry point: connects to MySQL via JDBC, seeds defaults if empty, and runs the Main Menu.
+>>>>>>> Stashed changes
  */
 public class RailGuardApplication {
 
-    private static final File USERS_FILE = new File("data/users.csv");
     private static final Map<String, User> USERS = new LinkedHashMap<>();
     private static long userSeq = 1000;
 
     public static void main(String[] args) {
-        new File("data").mkdirs();
         try {
+            DatabaseHelper.initTables();
             loadUsers();
             TrainService trainService = new TrainService();
             BookingService bookingService = new BookingService(trainService);
             seedDefaults(trainService);
-            DatabaseHelper.initDatabase(USERS.values(), trainService.getAllTrains(),
-                    bookingService.getAllBookings(), bookingService.getAllRefunds());
+            System.out.println("[JDBC] Connected to MySQL database 'railguard'.");
 
             Scanner sc = new Scanner(System.in);
             PassengerMenu passengerMenu = new PassengerMenu(sc, trainService, bookingService);
@@ -57,54 +56,53 @@ public class RailGuardApplication {
 
                 int choice = Validator.parseIntSafe(sc.nextLine(), -1);
                 try {
-                    if (choice == 1) registerPassenger(sc);
-                    else if (choice == 2) loginUser(sc, false, passengerMenu, adminMenu);
-                    else if (choice == 3) loginUser(sc, true, passengerMenu, adminMenu);
-                    else if (choice == 4) publicTrainSearch(sc, trainService);
-                    else if (choice == 5) BookingSimulation.runDemo(bookingService);
-                    else if (choice == 6) showDatabaseMenu(sc, trainService, bookingService);
-                    else if (choice == 7) break;
-                    else System.out.println("Invalid choice. Please select 1-7.");
+                    switch (choice) {
+                        case 1: registerPassenger(sc); break;
+                        case 2: loginUser(sc, false, passengerMenu, adminMenu); break;
+                        case 3: loginUser(sc, true, passengerMenu, adminMenu); break;
+                        case 4: publicTrainSearch(sc, trainService); break;
+                        case 5: BookingSimulation.runDemo(bookingService); break;
+                        case 6: DatabaseHelper.showDatabaseSummary(); break;
+                        case 7:
+                            System.out.println("Thank you for using RailGuard. Goodbye!");
+                            return;
+                        default:
+                            System.out.println("Invalid choice. Please select 1-7.");
+                    }
                 } catch (RailGuardException e) {
                     System.out.println("[ERROR] " + e.getMessage());
                 }
             }
-            System.out.println("Thank you for using RailGuard. Goodbye!");
         } catch (RailGuardException e) {
             System.out.println("[FATAL STARTUP ERROR] " + e.getMessage());
         }
     }
 
     private static void registerPassenger(Scanner sc) throws RailGuardException {
-        System.out.print("Full Name: "); String name = sc.nextLine();
-        System.out.print("Email: "); String email = Validator.validateEmail(sc.nextLine());
+        System.out.print("Full Name: ");
+        String name = sc.nextLine();
+        System.out.print("Email: ");
+        String email = Validator.validateEmail(sc.nextLine());
         for (User u : USERS.values()) {
             if (u.getEmail().equalsIgnoreCase(email)) {
                 throw new RailGuardException("Email already registered: " + email);
             }
         }
-        System.out.print("10-digit Phone: "); String phone = sc.nextLine();
-        System.out.print("Password: "); String pass = Validator.requireNonEmpty(sc.nextLine(), "Password");
-        System.out.print("Age: "); int age = Validator.parseIntSafe(sc.nextLine(), -1);
-        System.out.print("Gender (M/F/O): "); String gender = sc.nextLine();
-        System.out.print("Default Berth Preference (LB/MB/UB/SL/SU/NONE): "); String pref = sc.nextLine();
+        System.out.print("10-digit Phone: ");
+        String phone = sc.nextLine();
+        System.out.print("Password: ");
+        String pass = Validator.requireNonEmpty(sc.nextLine(), "Password");
+        System.out.print("Age: ");
+        int age = Validator.parseIntSafe(sc.nextLine(), -1);
+        System.out.print("Gender (M/F/O): ");
+        String gender = sc.nextLine();
+        System.out.print("Default Berth Preference (LB/MB/UB/SL/SU/NONE): ");
+        String pref = sc.nextLine();
 
         Passenger p = new Passenger("P" + (++userSeq), name, email, phone, pass, age, gender, pref);
         USERS.put(p.getUserId(), p);
-        saveUsers();
+        DatabaseHelper.saveUser(p);
         System.out.println("Registration successful! Your Passenger ID: " + p.getUserId());
-    }
-
-    private static void showDatabaseMenu(Scanner sc, TrainService ts, BookingService bs) {
-        if (!DatabaseHelper.isConnected()) {
-            System.out.print("Enter MySQL root password to connect (or press Enter to skip): ");
-            String pass = sc.nextLine();
-            if (!pass.isEmpty()) {
-                DatabaseHelper.setPasswordAndRetry(pass, USERS.values(), ts.getAllTrains(),
-                        bs.getAllBookings(), bs.getAllRefunds());
-            }
-        }
-        DatabaseHelper.showDatabaseSummary();
     }
 
     private static void loginUser(Scanner sc, boolean adminLogin, PassengerMenu pMenu, AdminMenu aMenu)
@@ -116,7 +114,10 @@ public class RailGuardApplication {
 
         User found = null;
         for (User u : USERS.values()) {
-            if (u.getEmail().equalsIgnoreCase(email)) { found = u; break; }
+            if (u.getEmail().equalsIgnoreCase(email)) {
+                found = u;
+                break;
+            }
         }
         if (found == null || !found.getCredential().equals(pass)) {
             throw new RailGuardException("Invalid email or password.");
@@ -133,28 +134,27 @@ public class RailGuardApplication {
     }
 
     public static void saveUsers() throws RailGuardException {
-        List<String[]> rows = new ArrayList<>();
         for (User u : USERS.values()) {
-            rows.add(u.toCsvRow());
             DatabaseHelper.saveUser(u);
         }
-        FileHelper.writeRecords(USERS_FILE, "users", 9, rows);
     }
 
     private static void loadUsers() throws RailGuardException {
         USERS.clear();
-        for (String[] row : FileHelper.readRecords(USERS_FILE, "users", 9)) {
-            User u = User.fromCsvRow(row);
+        for (User u : DatabaseHelper.loadUsers()) {
             USERS.put(u.getUserId(), u);
-            long num = FileHelper.extractNumber(u.getUserId());
+            long num = Validator.extractNumber(u.getUserId());
             if (num > userSeq) userSeq = num;
         }
     }
 
     private static void publicTrainSearch(Scanner sc, TrainService trainService) throws RailGuardException {
         System.out.println("Stations: " + String.join(", ", trainService.getAllStations()));
-        System.out.print("From Station: "); String from = sc.nextLine().trim().toUpperCase();
-        System.out.print("To Station: "); String to = sc.nextLine().trim().toUpperCase();
+        System.out.print("From Station: ");
+        String from = sc.nextLine().trim().toUpperCase();
+        System.out.print("To Station: ");
+        String to = sc.nextLine().trim().toUpperCase();
+
         List<Train> found = trainService.searchTrains(from, to);
         if (found.isEmpty()) {
             System.out.println("No trains found for " + from + " -> " + to);
@@ -163,10 +163,16 @@ public class RailGuardApplication {
         String today = Validator.today();
         int nowMin = Validator.minuteOfDay();
         for (Train t : found) {
+<<<<<<< Updated upstream
             int km = trainService.findRoute(t.getRouteId()).distanceBetween(from, to);
             String nextDate = nowMin < Validator.parseTimeToMinutes(t.getDepartureTime())
                     ? today : Validator.addDays(today, 1);
             System.out.printf(" %s | %-18s | Dep: %s Arr: %s | Dist: %d km | Date: %s | Classes: %s%n",
+=======
+            int depMin = Validator.parseTimeToMinutes(t.getDepartureTime());
+            String nextDate = (nowMin < depMin) ? today : Validator.addDays(today, 1);
+            System.out.printf(" %s | %-18s | Dep: %s Arr: %s | Date: %s | Classes: %s%n",
+>>>>>>> Stashed changes
                     t.getTrainNo(), t.getName(), t.getDepartureTime(), t.getArrivalTime(),
                     km, nextDate, String.join(", ", t.getClassConfigs().keySet()));
         }
@@ -174,12 +180,14 @@ public class RailGuardApplication {
 
     private static void seedDefaults(TrainService trainService) throws RailGuardException {
         boolean hasAdmin = false;
-        for (User u : USERS.values()) if (u instanceof Admin) hasAdmin = true;
+        for (User u : USERS.values()) {
+            if (u instanceof Admin) hasAdmin = true;
+        }
         if (!hasAdmin) {
             Admin admin = new Admin("ADM1001", "System Admin", "admin@railguard.edu",
                     "9999999999", "admin123", 35, "M", "OPERATIONS");
             USERS.put(admin.getUserId(), admin);
-            saveUsers();
+            DatabaseHelper.saveUser(admin);
         }
         if (trainService.getAllRoutes().isEmpty()) {
             String[][] routes = {
@@ -189,7 +197,7 @@ public class RailGuardApplication {
                 {"R4", "ASR:0|LDH:140|CHD:200|AMB:250|DEL:450"},
                 {"R5", "MUM:0|ADI:450|UDZ:720|JPR:1080|DEL:1380"}
             };
-            for (String[] r : routes) trainService.saveRoute(Route.fromCsvRow(r));
+            for (String[] r : routes) trainService.saveRoute(Route.parse(r[0], r[1]));
         }
         if (trainService.getAllTrainsEmpty()) {
             addDefaultTrain(trainService, "12001", "Shatabdi Express", "R1", "07:15", "13:30", true);

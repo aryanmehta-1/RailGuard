@@ -24,7 +24,9 @@ public class SeatInventory {
         this.trainNo = Validator.requireNonEmpty(trainNo, "Train No").toUpperCase();
         this.journeyDate = Validator.requireValidDate(journeyDate, "Journey Date");
         this.travelClass = Validator.requireNonEmpty(travelClass, "Travel Class").toUpperCase();
-        if (coaches <= 0 || seatsPerCoach <= 0) throw new RailGuardException("Invalid inventory size.");
+        if (coaches <= 0 || seatsPerCoach <= 0) {
+            throw new RailGuardException("Invalid inventory size.");
+        }
         this.coaches = coaches;
         this.seatsPerCoach = seatsPerCoach;
         this.racCapacity = racCapacity;
@@ -37,6 +39,8 @@ public class SeatInventory {
     }
 
     public String getKey() { return makeKey(trainNo, journeyDate, travelClass); }
+    public String getTrainNo() { return trainNo; }
+    public String getJourneyDate() { return journeyDate; }
     public String getTravelClass() { return travelClass; }
     public int getCoaches() { return coaches; }
     public int getSeatsPerCoach() { return seatsPerCoach; }
@@ -50,7 +54,9 @@ public class SeatInventory {
     public int countFree() {
         int free = 0;
         for (int c = 0; c < coaches; c++) {
-            for (int s = 0; s < seatsPerCoach; s++) if (!seatMatrix[c][s]) free++;
+            for (int s = 0; s < seatsPerCoach; s++) {
+                if (!seatMatrix[c][s]) free++;
+            }
         }
         return free;
     }
@@ -63,7 +69,9 @@ public class SeatInventory {
         TreeMap<Integer, Integer> map = new TreeMap<>();
         for (int c = 0; c < coaches; c++) {
             int free = 0;
-            for (int s = 0; s < seatsPerCoach; s++) if (!seatMatrix[c][s]) free++;
+            for (int s = 0; s < seatsPerCoach; s++) {
+                if (!seatMatrix[c][s]) free++;
+            }
             map.put(c + 1, free);
         }
         return map;
@@ -74,7 +82,7 @@ public class SeatInventory {
         if (mod == 0 || mod == 3) return "LB";
         if (mod == 1 || mod == 4) return "MB";
         if (mod == 2 || mod == 5) return "UB";
-        return mod == 6 ? "SL" : "SU";
+        return (mod == 6) ? "SL" : "SU";
     }
 
     public static String formatCoachCode(String cls, int oneBasedCoach) {
@@ -90,29 +98,19 @@ public class SeatInventory {
         StringBuilder sb = new StringBuilder();
         for (int c = 0; c < coaches; c++) {
             if (c > 0) sb.append('|');
-            for (int s = 0; s < seatsPerCoach; s++) sb.append(seatMatrix[c][s] ? '1' : '0');
+            for (int s = 0; s < seatsPerCoach; s++) {
+                sb.append(seatMatrix[c][s] ? '1' : '0');
+            }
         }
         return sb.toString();
     }
 
-    public String[] toCsvRow() {
-        return new String[] {
-            trainNo, journeyDate, travelClass, String.valueOf(coaches),
-            String.valueOf(seatsPerCoach), String.valueOf(racCapacity),
-            String.valueOf(wlCapacity), encodeMatrix()
-        };
-    }
-
-    public static SeatInventory fromCsvRow(String[] r) throws RailGuardException {
-        if (r == null || r.length != 8) throw new RailGuardException("Invalid inventory row.");
-        SeatInventory inv = new SeatInventory(r[0], r[1], r[2], Integer.parseInt(r[3].trim()),
-                Integer.parseInt(r[4].trim()), Integer.parseInt(r[5].trim()), Integer.parseInt(r[6].trim()));
-        String[] rows = r[7].split("\\|");
-        for (int c = 0; c < inv.coaches && c < rows.length; c++) {
-            for (int s = 0; s < inv.seatsPerCoach && s < rows[c].length(); s++) {
-                inv.seatMatrix[c][s] = rows[c].charAt(s) == '1';
+    public void decodeMatrix(String matrixText) {
+        String[] rows = matrixText.split("\\|");
+        for (int c = 0; c < coaches && c < rows.length; c++) {
+            for (int s = 0; s < seatsPerCoach && s < rows[c].length(); s++) {
+                seatMatrix[c][s] = (rows[c].charAt(s) == '1');
             }
         }
-        return inv;
     }
 }

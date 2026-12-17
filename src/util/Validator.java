@@ -105,4 +105,10 @@ public class Validator {
         requireValidDate(yyyymmdd, "Date");
         return Integer.parseInt(yyyymmdd.substring(4, 6));
     }
+
+    public static long extractNumber(String id) {
+        if (id == null) return 0;
+        String digits = id.replaceAll("[^0-9]", "");
+        return digits.isEmpty() ? 0 : Long.parseLong(digits);
+    }
 }

@@ -32,7 +32,9 @@ public class Train implements Comparable<Train> {
         this.departureTime = departureTime;
         this.arrivalTime = arrivalTime;
         this.status = Validator.requireNonEmpty(status, "Status").toUpperCase();
-        if (configs == null || configs.isEmpty()) throw new RailGuardException("Add at least one travel class.");
+        if (configs == null || configs.isEmpty()) {
+            throw new RailGuardException("Add at least one travel class.");
+        }
         for (Map.Entry<String, String> e : configs.entrySet()) {
             parseSpec(e.getValue().trim());
             this.classConfigs.put(Validator.requireNonEmpty(e.getKey(), "Class").toUpperCase(), e.getValue().trim());
@@ -40,7 +42,10 @@ public class Train implements Comparable<Train> {
     }
 
     private static String[] parseSpec(String spec) throws RailGuardException {
-        int x = spec.indexOf('x'), at = spec.indexOf('@'), r = spec.indexOf("/R"), w = spec.indexOf("/W");
+        int x = spec.indexOf('x');
+        int at = spec.indexOf('@');
+        int r = spec.indexOf("/R");
+        int w = spec.indexOf("/W");
         if (x <= 0 || at <= x + 1 || r <= at + 1 || w <= r + 2) {
             throw new RailGuardException("Invalid class spec: " + spec);
         }
@@ -56,7 +61,9 @@ public class Train implements Comparable<Train> {
 
     private String[] requireSpec(String cls) throws RailGuardException {
         String spec = classConfigs.get(Validator.requireNonEmpty(cls, "Travel Class").toUpperCase());
-        if (spec == null) throw new RailGuardException("Class " + cls + " not available on train " + trainNo);
+        if (spec == null) {
+            throw new RailGuardException("Class " + cls + " not available on train " + trainNo);
+        }
         return parseSpec(spec);
     }
 
@@ -82,26 +89,27 @@ public class Train implements Comparable<Train> {
     @Override
     public int compareTo(Train other) {
         int cmp = this.departureTime.compareTo(other.departureTime);
-        return cmp != 0 ? cmp : this.trainNo.compareTo(other.trainNo);
+        return (cmp != 0) ? cmp : this.trainNo.compareTo(other.trainNo);
     }
 
-    public String[] toCsvRow() {
+    public String serializeConfigs() {
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, String> e : classConfigs.entrySet()) {
             if (sb.length() > 0) sb.append('|');
             sb.append(e.getKey()).append('=').append(e.getValue());
         }
-        return new String[] { trainNo, name, routeId, departureTime, arrivalTime, status, sb.toString() };
+        return sb.toString();
     }
 
-    public static Train fromCsvRow(String[] r) throws RailGuardException {
-        if (r == null || r.length != 7) throw new RailGuardException("Invalid train row.");
+    public static LinkedHashMap<String, String> parseConfigs(String text) throws RailGuardException {
         LinkedHashMap<String, String> cfg = new LinkedHashMap<>();
-        for (String entry : r[6].split("\\|")) {
+        for (String entry : text.split("\\|")) {
             int eq = entry.indexOf('=');
-            if (eq <= 0 || eq == entry.length() - 1) throw new RailGuardException("Bad class config: " + entry);
+            if (eq <= 0 || eq == entry.length() - 1) {
+                throw new RailGuardException("Bad class config: " + entry);
+            }
             cfg.put(entry.substring(0, eq).trim().toUpperCase(), entry.substring(eq + 1).trim());
         }
-        return new Train(r[0], r[1], r[2], r[3], r[4], r[5], cfg);
+        return cfg;
     }
 }
